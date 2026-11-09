@@ -13,7 +13,9 @@ PowerShell tools.
 New and changed code follows every rule. Old code that breaks a rule is listed in docs/audit and gets fixed by the plan
 there. Never make an old violation worse.
 
-Never run the game executable. Never run harness.ps1 or lua.ps1.
+Running the game is allowed, but only when it is really needed: when the code, the data, the logs and existing
+captures cannot answer the question. Make each launch count: one question, one variable, and a check that answers it.
+No routine or curiosity launches.
 
 Law: whole systems, not patches
 
