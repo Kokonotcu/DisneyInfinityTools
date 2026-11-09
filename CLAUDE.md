@@ -15,6 +15,13 @@ there. Never make an old violation worse.
 
 Never run the game executable. Never run harness.ps1 or lua.ps1.
 
+Law: whole systems, not patches
+
+L1. Every fix ports the whole 1.0 system behind the bug, or routes it into the 3.0 system that does the same job,
+    so it works for every playset, object and file that uses that system. No debug patches, no symptom masking,
+    no hook keyed on one object, name, zone, mission or timer, no retry or watch loop that forces a result.
+    If the general fix is big, build it anyway. Agents briefed with C++ work are told this law.
+
 Before you write code
 
 P1. Read docs/audit/README.md and the audit file for every file you will change.
