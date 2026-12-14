@@ -176,6 +176,8 @@ Game data cannot be published, so the data tests run locally against your own ex
   - `--cho-corpus`: every choreography converted and checked;
   - `--render`: the material and geometry translation, compared with `renderoracle.py`;
   - `--fmod`: loading and playing 1.0 sound projects;
+  - `--playsetcov`: every 1.0 playset's coverage against both extracts (`<ext10> <ext30> [--list] [playset...]`):
+    DataMap entries that are 1.0-only, identical or differing twins, dead; missing actors, missions and zone keys;
   - `--readable`: a self-test of the plugin's pointer checks.
 - `python golden.py` is the refactor's safety net ([docs/audit](docs/audit/README.md) X-13). `record <label>` runs
   every deterministic octtest mode on your data (with the environment and argument variants, and with the plugin's

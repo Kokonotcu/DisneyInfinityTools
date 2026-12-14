@@ -96,6 +96,9 @@ int convertRender(const Args& a);
 int convertMtb(const Args& a);
 int convertPd(const Args& a);
 
+// playsetcov.cpp
+int convertPlaysetCov(const Args& a);
+
 // convert_audio.cpp
 int convertMixer(const Args& a);
 int convertFevDeps(const Args& a);

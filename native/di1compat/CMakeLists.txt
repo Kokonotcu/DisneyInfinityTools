@@ -22,7 +22,7 @@ set(OCTTEST_SOURCES octtest.cpp
     octtest/test_oct.cpp octtest/test_data.cpp octtest/test_cho.cpp octtest/test_choconst.cpp octtest/test_clips.cpp
     octtest/test_audio.cpp octtest/test_system.cpp octtest/test_render.cpp
     octtest/convert_data.cpp octtest/convert_graphs.cpp octtest/convert_render.cpp octtest/convert_audio.cpp
-    octtest/probe.cpp)
+    octtest/playsetcov.cpp octtest/probe.cpp)
 add_executable(octtest ${OCTTEST_SOURCES} third_party/miniz/miniz.c)
 target_compile_features(octtest PRIVATE cxx_std_17)
 target_compile_options(octtest PRIVATE /MP)   # its sources compile in parallel

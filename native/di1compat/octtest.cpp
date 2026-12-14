@@ -79,6 +79,7 @@ constexpr ModeRow kModes[] = {
     {"--beaconmap", 2, octtest::convertBeaconMap, Job::Convert, "<zonelist.lua> <out.lua>: beacon10"},
     {"--zones10", 3, octtest::convertZones10, Job::Convert, "<1.0 install> <3.0 zonelist> <out> [noadd|only]"},
     {"--menu", 4, octtest::convertMenu, Job::Convert, "<out.lua> <1.0 install> <3.0 zonelist> <chunk> [member]"},
+    {"--playsetcov", 2, octtest::convertPlaysetCov, Job::Convert, "<ext10> <ext30> [--list] [playset...]: coverage"},
     {"--surf", 2, octtest::convertSurf, Job::Convert, "<3.0 surfacetypes.lua> <1.0 .oct>...: OCT-5 (surf.py)"},
     {"--tools", 2, octtest::convertTools, Job::Convert, "<1.0 ToolSet.bin> <zone>: TL-1 (toolgate.py)"},
     {"--nav", 2, octtest::convertNav, Job::Convert, "<out dir> <1.0 .oct>...: navmesh blobs (navconv.py)"},
