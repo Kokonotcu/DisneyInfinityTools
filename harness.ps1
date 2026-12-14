@@ -19,6 +19,7 @@
 #   Without the title-screen press there is no profile: the world loads with no avatar (camera at the origin).
 param([string]$Zone = 'OUT_Intro2', [int]$Sku = 1000206, [string[]]$Probe = @(), [string[]]$MenuProbe = @(), [switch]$MenuOnly,
       [switch]$Keep, [switch]$Attach, [int]$BootTimeout = 300, [int]$LoadTimeout = 180, [int]$Settle = 3, [int]$AfterProbe = 0,
+      [int]$Shots = 1, [int]$ShotMs = 700,
       [string]$Game = 'D:\SteamLibrary\steamapps\common\Disney Infinity 3.0 Gold Edition',
       [string]$Out = '', [string]$Continue = '')
 $ErrorActionPreference = 'Stop'
@@ -55,13 +56,65 @@ function Until([string]$code, [string]$want, [int]$timeout) {
     return $r
 }
 
+$W32 = @'
+using System;
+using System.Runtime.InteropServices;
+public static class W32 {
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool attach);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+}
+'@
+if (-not ('W32' -as [type])) { Add-Type -TypeDefinition $W32 }
+
+function GameWindow {
+    $p = Get-Process DisneyInfinity3 -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+    if ($p) { return $p.MainWindowHandle }
+    return [IntPtr]::Zero
+}
+
+# Brings the game window forward so the capture is not covered by another window.
+function FocusGame([IntPtr]$h) {
+    if ($h -eq [IntPtr]::Zero) { return }
+    [W32]::ShowWindow($h, 9) | Out-Null
+    $fg = [W32]::GetForegroundWindow()
+    $fgPid = 0; $fgTid = [W32]::GetWindowThreadProcessId($fg, [ref]$fgPid)
+    $me = [W32]::GetCurrentThreadId()
+    [W32]::AttachThreadInput($me, $fgTid, $true) | Out-Null
+    [W32]::BringWindowToTop($h) | Out-Null
+    [W32]::SetForegroundWindow($h) | Out-Null
+    [W32]::AttachThreadInput($me, $fgTid, $false) | Out-Null
+    Start-Sleep -Milliseconds 250
+}
+
+# Captures the game's client area (desktop capture as fallback when the window is not found).
 function Shot([string]$name) {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     # DPI-aware first: otherwise a scaled desktop reports 1536x864 and only the top-left of the screen is captured
     # (bottom-of-screen dialogs were missing from every shot until 2026-10-13)
-    if (-not ('W.Dpi' -as [type])) { Add-Type -Name Dpi -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();' }
-    [W.Dpi]::SetProcessDPIAware() | Out-Null
-    $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    [W32]::SetProcessDPIAware() | Out-Null
+    $h = GameWindow
+    $b = $null
+    if ($h -ne [IntPtr]::Zero) {
+        FocusGame $h
+        $rc = New-Object W32+RECT
+        if ([W32]::GetClientRect($h, [ref]$rc)) {
+            $pt = New-Object W32+POINT
+            [W32]::ClientToScreen($h, [ref]$pt) | Out-Null
+            $w = $rc.Right - $rc.Left; $ht = $rc.Bottom - $rc.Top
+            if ($w -gt 16 -and $ht -gt 16) { $b = New-Object System.Drawing.Rectangle $pt.X, $pt.Y, $w, $ht }
+        }
+    }
+    if (-not $b) { $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen; $b = New-Object System.Drawing.Rectangle $vs.Left, $vs.Top, $vs.Width, $vs.Height }
     $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
     [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
     $f = Join-Path $Out "$name.png"; $bmp.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $f
@@ -137,7 +190,12 @@ Start-Sleep $Settle   # the avatar handle exists from the proxy on; the real ava
 if ($AfterProbe -and $Probe) { "screenshot before probes: " + (Shot "$Zone-pre-$(Get-Date -Format HHmmss)") }
 foreach ($p in $Probe) { "probe $p : " + (Lua (Get-Content -Raw $p) 60) }
 if ($AfterProbe) { Start-Sleep $AfterProbe }   # what the probes started, on screen
-"screenshot: " + (Shot "$Zone-$(Get-Date -Format HHmmss)")
+if ($Shots -lt 1) { $Shots = 1 }
+for ($i = 1; $i -le $Shots; $i++) {
+    $label = if ($Shots -eq 1) { "$Zone-$(Get-Date -Format HHmmss)" } else { "$Zone-$(Get-Date -Format HHmmss)-$('{0:D2}' -f $i)" }
+    "screenshot: " + (Shot $label)
+    if ($i -lt $Shots) { Start-Sleep -Milliseconds $ShotMs }
+}
 
 $exc = @(Select-String -Path $pent -Pattern 'Exception Caught' -ErrorAction SilentlyContinue)
 "pentane exceptions: $($exc.Count)"; $exc | Select-Object -Last 5 | ForEach-Object { '  ' + $_.Line }
